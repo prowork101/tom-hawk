@@ -5,7 +5,7 @@ permissions:
   contents: read
 defaults:
   run:
-    working-directory: BGM-109-Tomahawk
+    working-directory: .
 jobs:
   package:
     strategy:
@@ -47,6 +47,6 @@ jobs:
         with:
           name: tomahawk_docs-linux-${{ matrix.arch }}
           path: |
-            BGM-109-Tomahawk/dist/TomahawkDocs-1.0.0-linux-${{ matrix.arch }}.zip
-            BGM-109-Tomahawk/dist/TomahawkDocs-1.0.0-linux-${{ matrix.arch }}.zip.sha256
+            dist/TomahawkDocs-1.0.0-linux-${{ matrix.arch }}.zip
+            dist/TomahawkDocs-1.0.0-linux-${{ matrix.arch }}.zip.sha256
           if-no-files-found: error

@@ -8,7 +8,7 @@ permissions:
   contents: read
 defaults:
   run:
-    working-directory: BGM-109-Tomahawk
+    working-directory: .
 jobs:
   build-test:
     strategy:
@@ -38,7 +38,7 @@ jobs:
           cmake --preset host-release -DDEMO_EXPECT_ARCH=${{ matrix.arch }}
           cmake --build --preset host-release --parallel 2
       - name: Test
-        run: ctest --preset host-release --output-junit "${{ github.workspace }}/BGM-109-Tomahawk/test-results.xml"
+        run: ctest --preset host-release --output-junit "${{ github.workspace }}/test-results.xml"
       - name: Static analysis
         run: |
           cppcheck --enable=warning,performance,portability --error-exitcode=1 --std=c++17 -I app/include app/src
@@ -48,5 +48,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-results-${{ matrix.arch }}
-          path: BGM-109-Tomahawk/test-results.xml
+          path: test-results.xml
           if-no-files-found: warn
