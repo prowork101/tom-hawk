@@ -1,47 +1,40 @@
-# BGM-109-Tomahawk | Synthetic document completeness report
+# tom-hawk
 
-Independent desktop sample for reviewing fictional document records, not a representation of the Tomahawk or any onboard software.
+## Overview
 
-All data are fictional. This is generic native Linux software, not firmware, a reproduction of a proprietary product, or an operational system. No affiliation with product manufacturers is implied.
+An independent BGM-109 Tomahawk-inspired C++ portfolio project demonstrating software documentation quality analysis, automated builds, testing and release engineering using fictional records.
 
-## Project architecture
+## Technologies
 
-Synthetic records -> C++ report -> console output
+- Application: C++, Linux, ARM64, x86-64
+- Build System: CMake, GCC/G++, Conan
+- Testing: GoogleTest, CTest
+- Security: Cppcheck, Clang-Tidy
+- Automation: Python, GitHub Actions
+- Artifact Management: CPack, SHA256
 
-GitHub Actions -> Conan -> CMake -> GCC/G++ -> GoogleTest/CTest -> static analysis -> CPack desktop ZIP -> size budget and SHA256 -> Actions artifacts for review.
+## Architecture
 
-The repository root contains only workflow infrastructure and a README; this subdirectory contains the project. Both workflows use this folder as their working directory. Linux x86-64 and ARM64 CI jobs are native desktop builds, not physical hardware validation.
+Synthetic Records → C++ Application → Documentation Quality Report
 
-## Build locally from this folder
+## CI/CD Pipeline
 
-Linux, GCC, CMake 3.23+, Python 3.11+, Conan 2:
+- CI: Dependencies → CMake → Compilation → Testing → Static Analysis
+- CD: Packaging → Size Validation → Integrity Verification → Artifact Repository
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install conan==2.12.2
-conan profile detect
-conan install . --build=missing -s build_type=Release
-cmake --preset host-release
-cmake --build --preset host-release
-ctest --preset host-release
-./build/Release/app/tomahawk_docs
-```
-
-For a simple native build without Conan or GoogleTest:
-
-```bash
-cmake --preset host-no-gtest
-cmake --build --preset host-no-gtest
-python3 tests/integration/test_output.py build/no-gtest/app/tomahawk_docs
-```
-
-Expected output:
+## Project Structure
 
 ```text
-Reviewed documents: 2/3
+tom-hawk/
+├── .github/workflows/
+├── app/
+├── cmake/
+├── tests/
+├── scripts/
+├── security/
+├── docs/
+├── CMakeLists.txt
+├── CMakePresets.json
+├── conanfile.py
+└── README.md
 ```
-
-CI runs on pushes to main, pull requests and manual dispatch. The packaging workflow is manual and rebuilds/tests before retaining the desktop ZIP and checksum. It does not publish releases or deploy to real devices. The 10 MiB budget is solely a sample desktop ZIP constraint, not a firmware limit.
-
-See docs/validation.md for verified and unverified checks.
