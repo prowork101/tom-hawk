@@ -1,10 +1,31 @@
 name: C++ Package Release
+
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Ci"]
+    types: [completed]
+    branches: [main]
+
 permissions:
   contents: read
+
+defaults:
+  run:
+    working-directory: .
+
 jobs:
   package:
+    if: >-
+      ${{
+        github.event_name == 'workflow_dispatch' ||
+        (
+          github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.event != 'pull_request' &&
+          github.event.workflow_run.head_repository.full_name == github.repository
+        )
+      }}
+
     strategy:
       fail-fast: false
       matrix:
@@ -13,36 +34,72 @@ jobs:
             arch: x86_64
           - runner: ubuntu-24.04-arm
             arch: arm64
+
     runs-on: ${{ matrix.runner }}
+
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install dependencies
+
+      - name: Verify project structure
+        run: |
+          pwd
+          ls -la
+          test -f CMakeLists.txt
+          test -f conanfile.py
+
+      - name: Install tools
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake g++ cppcheck clang-tidy
           python -m pip install conan==2.12.2
           conan profile detect --force
-          conan install . --build=missing -s build_type=Release
-      - name: Build and validate
+
+      - name: Install Conan dependencies
+        run: conan install . --build=missing -s build_type=Release
+
+      - name: CMake configuration
+        run: cmake --preset host-release -DDEMO_EXPECT_ARCH=${{ matrix.arch }}
+
+      - name: C++ compilation
+        run: cmake --build --preset host-release --parallel 2
+
+      - name: Automated testing
+        run: ctest --preset host-release
+
+      - name: Static analysis
         run: |
-          cmake --preset host-release -DPORTFOLIO_QA_EXPECT_ARCH=${{ matrix.arch }}
-          cmake --build --preset host-release --parallel 2
-          ctest --preset host-release
           cppcheck --enable=warning,performance,portability --error-exitcode=1 --std=c++17 -I app/include app/src
           clang-tidy --config-file=security/.clang-tidy -p build/Release app/src/main.cpp app/src/report.cpp
-      - name: Package QA report example
+
+      - name: CPack artifact packaging
+        run: cpack --config build/Release/CPackConfig.cmake -B dist
+
+      - name: Artifact size validation
         run: |
-          cpack --config build/Release/CPackConfig.cmake -B dist
-          python scripts/package_manifest.py create dist/PortfolioQA-1.0.0-linux-${{ matrix.arch }}.zip
-          python scripts/package_manifest.py verify dist/PortfolioQA-1.0.0-linux-${{ matrix.arch }}.zip
-      - name: Retain package for review
+          shopt -s nullglob
+          packages=(dist/*.zip)
+          test "${#packages[@]}" -eq 1
+          python scripts/validate_size.py "${packages[0]}"
+
+      - name: Artifact integrity verification
+        run: |
+          for package in dist/*.zip; do
+            python scripts/package_manifest.py create "$package"
+            python scripts/package_manifest.py verify "$package"
+          done
+
+      - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: portfolio_qa-linux-${{ matrix.arch }}
+          name: ${{ github.event.repository.name }}-${{ matrix.arch }}
           path: |
-            dist/PortfolioQA-1.0.0-linux-${{ matrix.arch }}.zip
-            dist/PortfolioQA-1.0.0-linux-${{ matrix.arch }}.zip.sha256
+            dist/*.zip
+            dist/*.sha256
           if-no-files-found: error
