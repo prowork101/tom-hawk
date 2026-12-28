@@ -1,0 +1,61 @@
+{
+  "version": 4,
+  "configurePresets": [
+    {
+      "name": "host-release",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/Release",
+      "toolchainFile": "${sourceDir}/build/Release/generators/conan_toolchain.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_TESTING": "ON"
+      }
+    },
+    {
+      "name": "host-no-gtest",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/no-gtest",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_TESTING": "OFF"
+      }
+    },
+    {
+      "name": "arm64-native",
+      "inherits": "host-release",
+      "cacheVariables": {
+        "DEMO_EXPECT_ARCH": "arm64"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "host-release",
+      "configurePreset": "host-release"
+    },
+    {
+      "name": "host-no-gtest",
+      "configurePreset": "host-no-gtest"
+    },
+    {
+      "name": "arm64-native",
+      "configurePreset": "arm64-native"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "host-release",
+      "configurePreset": "host-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "arm64-native",
+      "configurePreset": "arm64-native",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

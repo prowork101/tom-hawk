@@ -1,0 +1,52 @@
+name: TomahawkDocs Continuous Integration
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: BGM-109-Tomahawk
+jobs:
+  build-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ cppcheck clang-tidy
+          python -m pip install conan==2.12.2
+          conan profile detect --force
+      - name: Install dependencies
+        run: conan install . --build=missing -s build_type=Release
+      - name: Configure and build
+        run: |
+          cmake --preset host-release -DDEMO_EXPECT_ARCH=${{ matrix.arch }}
+          cmake --build --preset host-release --parallel 2
+      - name: Test
+        run: ctest --preset host-release --output-junit "${{ github.workspace }}/BGM-109-Tomahawk/test-results.xml"
+      - name: Static analysis
+        run: |
+          cppcheck --enable=warning,performance,portability --error-exitcode=1 --std=c++17 -I app/include app/src
+          clang-tidy --config-file=security/.clang-tidy -p build/Release app/src/main.cpp app/src/report.cpp
+      - name: Save test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.arch }}
+          path: BGM-109-Tomahawk/test-results.xml
+          if-no-files-found: warn
